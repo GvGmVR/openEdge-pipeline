@@ -1,0 +1,9 @@
+Phase 1 details - Deployment analyzer
+Analyze
+
+Plase 2 details - Variant explorer
+
+Validation Dataset (2.4 & Step 4): It dynamically infers the input shape of the graph and creates a small batched validation dataset (default 10 images) using NumPy. If you provide labels later, it's a 1-line change; right now, it uses Cosine Similarity mathematically comparing the FP32 baseline outputs against the INT8 outputs.
+Variant Generation (Step 2): It generates an actual INT8 Dynamic Quantized variant using onnxruntime.quantization.
+Execution Pipeline (Step 3 & 5): It executes both variants, tracks exact latency in milliseconds via time, profiles process memory difference using psutil, and filters out any variant that spikes over memory or drops in accuracy.
+Multi-Objective Scoring (Step 6): It combines Latency (speedup ratio), Memory (compression ratio), and Accuracy via weighted parameters defined in the optimization_policy.json.

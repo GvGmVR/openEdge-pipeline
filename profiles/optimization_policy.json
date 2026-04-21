@@ -1,0 +1,8 @@
+{
+  "max_latency_ms": 200,
+  "max_memory_mb": 512,
+  "max_model_size_mb": 150,
+  "min_accuracy_threshold": 0.90,
+  "optimization_goal": "balanced",
+  "num_validation_samples": 10
+}

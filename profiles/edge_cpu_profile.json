@@ -1,0 +1,17 @@
+{
+  "total_ram": 1024,
+  "available_ram": 512,
+  "cache_size": 2,
+  "compute_type": "CPU",
+  "num_cores": 4,
+  "supported_dtypes":["float32", "int8", "uint8", "int64", "bool"],
+  "supported_ops":[
+    "Conv", "Relu", "MaxPool", "AveragePool", "Flatten",
+    "Gemm", "MatMul", "Add", "Sub", "Mul", "Div",
+    "BatchNormalization", "Concat", "Reshape", "Transpose",
+    "Softmax", "Constant", "Identity", "Sigmoid", "GlobalAveragePool"
+  ],
+  "max_tensor_size": 134217728, 
+  "memory_bandwidth": 12.8,
+  "execution_provider": "ONNX Runtime CPU"
+}

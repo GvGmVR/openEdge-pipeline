@@ -1,0 +1,5 @@
+onnx==1.15.0
+numpy==1.26.4
+protobuf==4.25.3
+onnxruntime==1.17.1
+psutil==5.9.8
