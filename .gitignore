@@ -180,7 +180,7 @@ cython_debug/
 .cursorignore
 .cursorindexingignore
 
-.onnx
+*.onnx
 onnx/
 
 .variants
