@@ -1,8 +1,11 @@
 import argparse
 import json
 import os
+from dotenv import load_dotenv
+
 from deployment_analyzer import DeploymentAnalyzer
 from variant_explorer import VariantExplorer
+from intelligence_layer import IntelligenceLayer
 
 def print_phase1_outputs(result):
     print("\n" + "="*70)
@@ -78,7 +81,7 @@ def print_phase1_outputs(result):
     print("\n3.8 Control Flow / Unsupported Patterns")
     if result.control_flow_risks:
         for cf in result.control_flow_risks:
-            print(f"  - [WARN] High-risk flag: {cf}")
+            print(f"  -[WARN] High-risk flag: {cf}")
     else:
         print("  - [PASS] No loops or dynamic control flow detected.")
 
@@ -157,20 +160,52 @@ def print_phase2_outputs(baseline, sorted_variants, all_results):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Deterministic Deployment Analyzer & Variant Explorer")
+    # Load Environment Variables (Supabase URL, Key, Org ID)
+    load_dotenv()
+
+    parser = argparse.ArgumentParser(description="Deterministic Deployment Analyzer & Intelligence Explorer")
     parser.add_argument("--model", type=str, default="model.onnx", help="Path to ONNX model")
-    parser.add_argument("--profile", type=str, default="profiles/edge_cpu_profile.json", help="HW Profile")
-    parser.add_argument("--policy", type=str, default="profiles/optimization_policy.json", help="Opt Policy")
+    parser.add_argument("--profile", type=str, default="profiles/edge_cpu_profile.json", help="HW Profile JSON")
+    parser.add_argument("--policy", type=str, default="profiles/optimization_policy.json", help="Opt Policy JSON")
+    parser.add_argument("--domain", type=str, default="CV", choices=["CV", "NLP", "GenAI", "Audio", "Other"], help="Application Domain for multi-tenant intelligence isolation")
     args = parser.parse_args()
 
     if not os.path.exists(args.model):
         print(f"[!] Model not found: {args.model}. Please place an ONNX model here.")
         return
 
+    # Load Hardware Profile directly for Intelligence Layer
+    with open(args.profile, 'r') as f:
+        hw_profile_data = json.load(f)
+
+    # ---------------------------------------------------------
+    # PHASE 3 (INFERENCE): Pre-run Organizational Intelligence
+    # ---------------------------------------------------------
+    print("\n" + "="*70)
+    print(" PHASE 3: ORGANIZATIONAL INTELLIGENCE LAYER (Inference)")
+    print("="*70)
+    try:
+        intelligence = IntelligenceLayer()
+        print(f"[i] Extracting Model DNA (Domain: {args.domain})...")
+        # We pass args.domain to the extractor so the DB knows where to bucket it
+        dna = intelligence.extract_model_dna(args.model, args.domain)
+        
+        print("[i] Querying Database for Historical Multi-Tenant Patterns...")
+        recommendations = intelligence.get_recommendations(dna, hw_profile_data)
+        
+        print(json.dumps(recommendations, indent=2))
+        skip_list = recommendations.get("skip_variants", [])
+    except Exception as e:
+        print(f"  [!] Intelligence Layer Offline or Not Configured: {e}")
+        print("  [i] Defaulting to full exploration space.")
+        intelligence = None
+        dna = None
+        skip_list =[]
+
     # ---------------------------------------------------------
     # RUN PHASE 1: Static Analyzer
     # ---------------------------------------------------------
-    print(f"\n[i] Initializing Analyzer Engine...")
+    print(f"\n[i] Initializing Static Analyzer Engine...")
     print(f"  > Target Model: {args.model}")
     print(f"  > Hardware Profile: {args.profile}")
     
@@ -193,9 +228,21 @@ def main():
     # ---------------------------------------------------------
     print(f"  > Optimization Policy: {args.policy}")
     explorer = VariantExplorer(policy_path=args.policy)
-    baseline, sorted_variants, all_results = explorer.run_exploration(args.model)
+    
+    # We pass the skip_list from Phase 3 here
+    baseline, sorted_variants, all_results = explorer.run_exploration(args.model, skip_variants=skip_list)
     
     print_phase2_outputs(baseline, sorted_variants, all_results)
+
+    # ---------------------------------------------------------
+    # PHASE 3 (LOGGING): Post-run Organizational Learning
+    # ---------------------------------------------------------
+    if intelligence and dna:
+        print("\n" + "="*70)
+        print(" PHASE 3: ORGANIZATIONAL INTELLIGENCE LAYER (Logging)")
+        print("="*70)
+        intelligence.log_results(dna, hw_profile_data, all_results)
+        print("[+] Intelligence cycle complete.\n")
 
 if __name__ == "__main__":
     main()

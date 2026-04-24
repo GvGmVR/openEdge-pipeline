@@ -109,7 +109,7 @@ class VariantExplorer:
             
             return avg_latency_ms, total_memory_mb, outputs, ""
         except Exception as e:
-            return 0.0, 0.0,[], str(e)
+            return 0.0, 0.0, [], str(e)
 
     def _calculate_accuracy(self, baseline_outputs: List[List[np.ndarray]], variant_outputs: List[List[np.ndarray]]) -> float:
         """Calculates cosine similarity as an accuracy proxy when ground truth labels are missing."""
@@ -133,7 +133,11 @@ class VariantExplorer:
                     
         return max(0.0, sum(similarities) / len(similarities))
 
-    def run_exploration(self, baseline_model_path: str):
+    def run_exploration(self, baseline_model_path: str, skip_variants: List[str] = None):
+        """Runs the exploration. Accepts a skip list from Phase 3 Intelligence Layer."""
+        if skip_variants is None:
+            skip_variants =[]
+
         # Step 1: Baseline Evaluation
         print("\n[Phase 2] Step 1: Evaluating Baseline...")
         dataset = self._generate_dummy_dataset(baseline_model_path)
@@ -199,6 +203,21 @@ class VariantExplorer:
         # Step 3 & 4: Execution & Accuracy Evaluation
         print(f"[Phase 2] Step 3 & 4: Executing and Validating {len(variants_to_test)} Variants...")
         for var_id, var_path in variants_to_test:
+            
+            # ---> NEW PHASE 3 LOGIC <---
+            if var_id in skip_variants:
+                print(f"  [i] Skipping '{var_id}' based on historical DB recommendations.")
+                results.append(VariantResult(
+                    variant_id=var_id, 
+                    model_path=var_path, 
+                    latency_ms=0.0, 
+                    memory_mb=0.0, 
+                    accuracy_score=0.0, 
+                    status="SKIPPED", 
+                    error_msg="Pruned by Intelligence Layer"
+                ))
+                continue
+
             lat, mem, outs, err = self._evaluate_model(var_path, dataset)
             
             if err:
@@ -224,7 +243,7 @@ class VariantExplorer:
 
         # Step 5 & 6: Filtering & Multi-objective Scoring
         print("[Phase 2] Step 5 & 6: Filtering & Scoring...")
-        valid_variants = [r for r in results if r.status == "PASS"]
+        valid_variants =[r for r in results if r.status == "PASS"]
         
         if self.policy.optimization_goal == "latency": w_lat, w_mem, w_acc = 0.6, 0.2, 0.2
         elif self.policy.optimization_goal == "memory": w_lat, w_mem, w_acc = 0.2, 0.6, 0.2
